@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GAIA // Natale 3D ASCII</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Real-time 3D WebGL ASCII Canvas -->
+  <canvas id="world" aria-label="Mondo 3D in ASCII"></canvas>
+
+  <!-- Virtual scroll runway (drives the 3D camera flight) -->
+  <div id="scroll-track" aria-hidden="true"></div>
+
+  <!-- Minimal Editorial HUD -->
+  <header class="hud-top">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span id="hud-name">GAIA</span>
+      <span class="sep">/</span>
+      <span id="hud-days" class="muted">NATALE 2026</span>
+    </div>
+
+    <div class="controls" role="toolbar" aria-label="Controlli visualizzazione">
+      <button id="btn-audio" class="pill" type="button" title="Attiva o silenzia la musica">
+        ♪ AUDIO
+      </button>
+      <button id="btn-autopilot" class="pill" type="button" title="Vola da solo attraverso il mondo">
+        <span class="dot"></span> AUTO
+      </button>
+      <button id="btn-detail" class="pill" type="button" title="Cambia densità dei caratteri ASCII">
+        ULTRA
+      </button>
+      <button id="btn-palette" class="pill" type="button" title="Cambia palette colori">
+        COLOR
+      </button>
+      <button id="btn-reality" class="pill pill-accent" type="button" title="Passa da ASCII a 3D reale">
+        ASCII
+      </button>
+    </div>
+  </header>
+
+  <!-- Right Chapter Navigation Rail -->
+  <nav class="rail" aria-label="Capitoli">
+    <div class="rail-track"><div id="rail-fill" class="rail-fill"></div></div>
+    <ol id="rail-list" class="rail-list"></ol>
+  </nav>
+
+  <!-- Chapter 0: Hero Title Overlay -->
+  <section id="overlay-hero" class="stage-overlay hero-overlay active">
+    <p id="hero-eyebrow" class="eyebrow"></p>
+    <h1 id="hero-title" class="hero-title"></h1>
+    <p id="hero-sub" class="hero-sub"></p>
+    <div class="hero-actions">
+      <button id="btn-start" class="cta" type="button">
+        <span>INIZIA IL VIAGGIO</span>
+        <span class="arrow">↓</span>
+      </button>
+      <span class="micro-hint">scorri · muovi il mouse · clicca su foto e regalo</span>
+    </div>
+  </section>
+
+  <!-- Contextual Story / Media Caption Card -->
+  <aside id="story-card" class="story-card" aria-live="polite">
+    <div class="story-meta">
+      <span id="card-index" class="card-index">01</span>
+      <span class="sep">/</span>
+      <span id="card-date" class="card-date"></span>
+    </div>
+    <h2 id="card-title" class="card-title"></h2>
+    <p id="card-text" class="card-text"></p>
+    <button id="card-inspect" class="card-btn" type="button" hidden>
+      [ RIVELA FOTO / VIDEO NITIDO ]
+    </button>
+  </aside>
+
+  <!-- Letter Sanctuary Overlay -->
+  <section id="overlay-letter" class="stage-overlay letter-overlay">
+    <div class="letter-glass">
+      <div class="letter-header">
+        <span class="eyebrow">CAPITOLO 06 // LETTERA</span>
+        <h2 id="letter-heading" class="letter-heading"></h2>
+      </div>
+      <div id="letter-body" class="letter-body"></div>
+      <div class="letter-footer">
+        <span class="muted">scorri per aprire il tuo regalo ↓</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Finale Interactive Gift Overlay -->
+  <section id="overlay-finale" class="stage-overlay finale-overlay">
+    <p id="gift-eyebrow" class="eyebrow"></p>
+    <h2 id="finale-title" class="finale-title"></h2>
+    <p id="finale-sub" class="finale-sub"></p>
+
+    <div id="gift-cards" class="gift-cards" hidden></div>
+
+    <p id="finale-meta" class="finale-meta"></p>
+    <div class="finale-actions">
+      <button id="btn-unwrap" class="cta cta-gold" type="button">✦ SCARTA IL REGALO</button>
+      <button id="btn-replay" class="cta" type="button" hidden>↺ RIVIVI IL VIAGGIO</button>
+    </div>
+  </section>
+
+  <!-- Media Inspector Modal (ASCII <-> Real interactive split for Photos & Videos) -->
+  <div id="inspector" class="inspector" hidden>
+    <div class="inspector-backdrop"></div>
+    <div class="inspector-frame">
+      <button id="inspector-close" class="inspector-close" type="button" aria-label="Chiudi">✕</button>
+      <div class="inspector-media">
+        <img id="inspector-img" alt="">
+        <video id="inspector-video" loop muted playsinline hidden></video>
+        <canvas id="inspector-ascii"></canvas>
+        <div id="inspector-divider" class="inspector-divider">
+          <div class="divider-handle">‹ ›</div>
+        </div>
+      </div>
+      <div class="inspector-bar">
+        <div>
+          <span id="inspector-date" class="card-date"></span>
+          <h3 id="inspector-title" class="inspector-title"></h3>
+          <p id="inspector-text" class="inspector-text"></p>
+        </div>
+        <div class="inspector-tools">
+          <label class="slider-label">
+            <span>REALE</span>
+            <input id="inspector-slider" type="range" min="0" max="100" value="0">
+            <span>ASCII</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom telemetry micro-bar -->
+  <footer class="hud-bottom">
+    <span id="hud-coords" class="telemetry">Z 000.0 // 00%</span>
+    <span id="hud-chapter" class="telemetry">01 · L'ALBERO</span>
+  </footer>
+
+  <script src="config.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

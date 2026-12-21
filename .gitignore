@@ -1,0 +1,6 @@
+# Originali pesanti (foto/video sorgente, 1+ GB) — il sito usa le versioni ottimizzate in media/
+photos/
+
+# File temporanei / di sistema
+.DS_Store
+*.sb-*
