@@ -7,7 +7,7 @@ import {
   buildRoadTransition,
   buildMcDonaldsDiorama,
   buildSagradaFamilia,
-  buildParametricRose,
+  buildSunflower,
   buildGiftFinale,
 } from "./sculptures.js";
 
@@ -463,11 +463,12 @@ export function createWorld(config) {
 
   const afterBarcaZ = barcaStartZ - Math.max(1, barcaItems.length) * barcaSpacing - 18;
 
-  // ---------- LANDMARK 5: LETTER SANCTUARY — BLOOMING 3D ROSE ----------
+  // ---------- LANDMARK 5: LETTER SANCTUARY — SUNFLOWER ----------
   const letterZ = afterBarcaZ - 22;
-  const rose = buildParametricRose();
-  rose.group.position.set(3.4, 0.3, letterZ);
-  scene.add(rose.group);
+  const sunflower = buildSunflower();
+  const letterCamDist = 10.8; // camera distance in front of the letter scene
+  sunflower.group.position.set(3.3, 0.1, letterZ);
+  scene.add(sunflower.group);
 
   // ---------- LANDMARK 6: FINALE GIFT BOX + HEART + AIRPODS PRO 3 + CLOTHES ----------
   const finaleZ = letterZ - 48;
@@ -521,8 +522,8 @@ export function createWorld(config) {
     lookPoints.push(new THREE.Vector3(side * 2.6, 0.55, z));
   });
 
-  // Letter Sanctuary: Blooming 3D Rose on the right, translucent glass letter on the left
-  camPoints.push(new THREE.Vector3(0.2, 0.85, letterZ + 12.6));
+  // Letter Sanctuary: Sunflower on the right, translucent glass letter on the left
+  camPoints.push(new THREE.Vector3(0.2, 0.85, letterZ + letterCamDist));
   lookPoints.push(new THREE.Vector3(0.8, 0.55, letterZ));
 
   // Finale Gift Box + Beating Heart
@@ -560,7 +561,7 @@ export function createWorld(config) {
     { id: "mcdonalds", label: "03 · PRIMA USCITA", short: "MCDONALD'S", t: findBestTForZ(mcZ + 11.4) },
     { id: "summer", label: "04 · ESTATE 2026", short: "ESTATE", t: findBestTForZ(summerStartZ + 10.6) },
     { id: "barcelona", label: "05 · BARCELLONA", short: "BARCELLONA", t: findBestTForZ(sagradaZ + 20.5) },
-    { id: "letter", label: "06 · LETTERA", short: "LETTERA", t: findBestTForZ(letterZ + 12.6) },
+    { id: "letter", label: "06 · LETTERA", short: "LETTERA", t: findBestTForZ(letterZ + letterCamDist) },
     { id: "gift", label: "07 · IL REGALO", short: "REGALO", t: 0.99 },
   ];
 
@@ -780,8 +781,8 @@ export function createWorld(config) {
       }
     }
 
-    // 6. Blooming 3D ASCII Rose
-    rose.updateRose(time);
+    // 6. Sunflower (its head slowly turns towards the camera, like towards the sun)
+    sunflower.updateSunflower(time, dt, camera.position);
 
     // 7. Interactive Gift Box + Heart + Revealed Props
     finale.updateFinale(time, dt);

@@ -577,6 +577,7 @@ async function init() {
   const hudChapter = $("#hud-chapter");
 
   const letterChapterT = world.chapters.find((c) => c.id === "letter").t;
+  let letterPauseDone = false;
   if (new URLSearchParams(location.search).has("debug")) {
     window.__gaia = { world, audio, stations: world.stations.map((s) => ({ id: s.id, t: s.t })) };
   }
@@ -635,7 +636,14 @@ async function init() {
       const desiredSpeed = computeAutopilotSpeed(targetProgress);
       autoSpeed += (desiredSpeed - autoSpeed) * Math.min(1, dt * 4.2);
 
-      const nextT = targetProgress + dt * autoSpeed;
+      let nextT = targetProgress + dt * autoSpeed;
+      // Pause on the letter so it can be read calmly (scroll or AUTO again to continue)
+      if (!letterPauseDone && targetProgress < letterChapterT && nextT >= letterChapterT) {
+        nextT = letterChapterT;
+        letterPauseDone = true;
+        autopilot = false;
+        $("#btn-autopilot").classList.remove("on");
+      }
       if (nextT >= 1) {
         window.scrollTo(0, maxScroll);
         targetProgress = 1;
@@ -645,6 +653,8 @@ async function init() {
         targetProgress = nextT;
       }
     }
+
+    if (letterPauseDone && targetProgress < letterChapterT - 0.06) letterPauseDone = false;
 
     const prev = smoothProgress;
     smoothProgress += (targetProgress - smoothProgress) * Math.min(1, dt * 5.2);

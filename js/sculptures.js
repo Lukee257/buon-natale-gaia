@@ -1762,46 +1762,47 @@ export function buildSagradaFamilia() {
 /*     Clean botanical sculpture — zero noisy dust squares!           */
 /* ------------------------------------------------------------------ */
 
-export function buildParametricRose() {
+export function buildSunflower() {
   const group = new THREE.Group();
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
-  function createPetalGeometry(width, length, cup, curl) {
-    const segU = 14;
-    const segV = 16;
+  // Seeded random so the flower looks the same on every visit
+  let seed = 7;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  /**
+   * Long narrow sunflower ray petal lying in XY, growing along +Y.
+   * fold = raised central crease, droop = tip bending backwards (-Z).
+   */
+  function createRayPetalGeometry(width, length, fold, droop) {
+    const segU = 8;
+    const segV = 14;
     const positions = [];
-    const uvs = [];
     const indices = [];
-
+    const uvs = [];
     for (let iv = 0; iv <= segV; iv++) {
       const v = iv / segV;
-      const profileW = Math.sin(Math.pow(v, 0.65) * Math.PI) * width * (0.35 + 0.65 * Math.sin(v * Math.PI * 0.85));
-
+      const halfW = width * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 0.85) * (0.45 + 0.55 * Math.min(1, v * 4));
       for (let iu = 0; iu <= segU; iu++) {
         const u = (iu / segU) * 2 - 1;
-        const x = u * profileW;
+        const x = u * halfW;
         const y = v * length;
-        const bowlZ = (1 - u * u) * cup * Math.sin(v * Math.PI);
-        const lipCurl = Math.pow(Math.max(0, v - 0.52) / 0.48, 2.0) * curl;
-        const edgeRuffle = Math.sin(u * Math.PI * 1.5) * 0.03 * v;
-        const z = bowlZ - lipCurl + edgeRuffle;
-
+        const z = fold * (1 - Math.abs(u)) * Math.sin(v * Math.PI) - droop * v * v;
         positions.push(x, y, z);
         uvs.push((u + 1) * 0.5, v);
       }
     }
-
     const stride = segU + 1;
     for (let iv = 0; iv < segV; iv++) {
       for (let iu = 0; iu < segU; iu++) {
         const a = iv * stride + iu;
         const b = a + stride;
-        const c = b + 1;
-        const d = a + 1;
-        indices.push(a, b, d);
-        indices.push(b, c, d);
+        indices.push(a, b, a + 1, b, b + 1, a + 1);
       }
     }
-
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
@@ -1810,90 +1811,247 @@ export function buildParametricRose() {
     return geo;
   }
 
-  const blossom = new THREE.Group();
-  blossom.position.set(0, 1.45, 0.25);
-  blossom.rotation.x = 0.52;
-  blossom.scale.setScalar(1.16);
-
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const petalCount = 40;
-  const petals = [];
-
-  for (let i = 0; i < petalCount; i++) {
-    const f = i / (petalCount - 1);
-    const angle = i * goldenAngle;
-
-    const width = 0.48 + f * 1.25;
-    const length = 0.95 + f * 1.85;
-    const cup = 0.35 + (1 - f) * 0.32;
-    const curl = 0.12 + f * 0.68;
-
-    const petalColor = new THREE.Color().setHSL(0.965 - f * 0.04, 0.86, 0.28 + f * 0.22);
-    const rimColor = new THREE.Color().setHSL(0.06 - f * 0.04, 0.95, 0.78);
-
-    const mat = createChiaroscuroMaterial({
-      color: petalColor,
-      rimColor,
-      shadowColor: 0x0c0106,
-      rimPower: 1.9,
-      rimStrength: 1.45,
-      keyStrength: 1.1,
-      doubleSided: true,
-    });
-
-    const holder = new THREE.Group();
-    holder.rotation.y = angle;
-
-    const petalMesh = new THREE.Mesh(createPetalGeometry(width, length, cup, curl), mat);
-    const baseTilt = 0.14 + Math.pow(f, 0.85) * 1.08;
-    petalMesh.rotation.x = -baseTilt;
-    petalMesh.position.set(0, -0.15 * f, 0.12 + f * 0.45);
-    petalMesh.userData.baseTilt = baseTilt;
-    petalMesh.userData.f = f;
-
-    holder.add(petalMesh);
-    blossom.add(holder);
-    petals.push(petalMesh);
+  /** Broad heart-shaped sunflower leaf with a soft serrated edge, growing along +Y. */
+  function createLeafGeometry(width, length, fold, droop) {
+    const segU = 12;
+    const segV = 18;
+    const positions = [];
+    const indices = [];
+    const uvs = [];
+    for (let iv = 0; iv <= segV; iv++) {
+      const v = iv / segV;
+      // Cordate profile: wide rounded lobes near the base, long pointed tip
+      const halfW = width * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.5)), 1.1) * (1 - 0.15 * v);
+      const serration = 1 + 0.06 * Math.abs(Math.sin(v * 26));
+      for (let iu = 0; iu <= segU; iu++) {
+        const u = (iu / segU) * 2 - 1;
+        const x = u * halfW * serration;
+        const y = v * length - 0.12 * (1 - Math.abs(u)) * (1 - v); // slight heart notch at the base
+        const z = fold * (1 - u * u) * Math.sin(v * Math.PI) - droop * v * v - 0.08 * u * u;
+        positions.push(x, y, z);
+        uvs.push((u + 1) * 0.5, v);
+      }
+    }
+    const stride = segU + 1;
+    for (let iv = 0; iv < segV; iv++) {
+      for (let iu = 0; iu < segU; iu++) {
+        const a = iv * stride + iu;
+        const b = a + stride;
+        indices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
   }
-  group.add(blossom);
 
-  const stemCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 1.15, 0),
-    new THREE.Vector3(0.22, -0.8, 0.12),
-    new THREE.Vector3(-0.18, -2.9, -0.08),
-    new THREE.Vector3(0.06, -4.8, 0),
-  ]);
-  const stemMat = createChiaroscuroMaterial({
-    color: 0x1b6e4e,
-    rimColor: 0x7efce8,
-    shadowColor: 0x020a07,
+  // ---------- FLOWER HEAD (faces +Z, slowly turns towards the camera like towards the sun) ----------
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 1.55, 0.1);
+  group.add(headPivot);
+  const head = new THREE.Group();
+  head.scale.setScalar(1.22);
+  headPivot.add(head);
+
+  const diskR = 0.78;
+
+  // Seed disk: a gently domed dark cushion
+  const diskMat = createChiaroscuroMaterial({
+    color: 0x24110a,
+    rimColor: 0x8a4a14,
+    shadowColor: 0x050201,
+    rimPower: 2.6,
+    rimStrength: 0.7,
+    keyStrength: 0.8,
+  });
+  const disk = new THREE.Mesh(new THREE.SphereGeometry(diskR, 40, 20), diskMat);
+  disk.scale.set(1, 1, 0.32);
+  head.add(disk);
+
+  // Seeds on the Fibonacci (Vogel) spiral, merged into one mesh: the real sunflower pattern
+  const seedBase = new THREE.IcosahedronGeometry(1, 0);
+  const basePos = seedBase.attributes.position.array;
+  const baseNrm = seedBase.attributes.normal.array;
+  const seedCount = 520;
+  const seedPos = [];
+  const seedNrm = [];
+  for (let n = 1; n <= seedCount; n++) {
+    const f = Math.sqrt(n / seedCount);
+    const r = f * diskR * 0.96;
+    const a = n * goldenAngle;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    const z = 0.32 * diskR * Math.sqrt(Math.max(0, 1 - (r / diskR) ** 2)) + 0.01;
+    const size = 0.03 + f * 0.03;
+    for (let i = 0; i < basePos.length; i += 3) {
+      seedPos.push(x + basePos[i] * size, y + basePos[i + 1] * size, z + basePos[i + 2] * size * 0.6);
+      seedNrm.push(baseNrm[i], baseNrm[i + 1], baseNrm[i + 2]);
+    }
+  }
+  seedBase.dispose();
+  const seedGeo = new THREE.BufferGeometry();
+  seedGeo.setAttribute("position", new THREE.Float32BufferAttribute(seedPos, 3));
+  seedGeo.setAttribute("normal", new THREE.Float32BufferAttribute(seedNrm, 3));
+  const seedMat = createChiaroscuroMaterial({
+    color: 0xa86a22,
+    rimColor: 0xffc766,
+    shadowColor: 0x140801,
+    rimPower: 2.0,
+    rimStrength: 0.6,
+    keyStrength: 1.35,
+    fillStrength: 0.35,
+  });
+  head.add(new THREE.Mesh(seedGeo, seedMat));
+
+  // Ray petals: two staggered rings of long golden petals
+  const petals = [];
+  const rings = [
+    { count: 18, length: 1.6, width: 0.19, z: -0.02, tilt: 0.08, hue: 0.125, light: 0.52, offset: 0 },
+    { count: 16, length: 1.28, width: 0.16, z: 0.05, tilt: 0.22, hue: 0.1, light: 0.45, offset: 0.5 },
+  ];
+  rings.forEach((ring, ringIdx) => {
+    for (let i = 0; i < ring.count; i++) {
+      const angle = ((i + ring.offset) / ring.count) * Math.PI * 2 + (rand() - 0.5) * 0.08;
+      const len = ring.length * (0.9 + rand() * 0.18);
+      const mat = createChiaroscuroMaterial({
+        color: new THREE.Color().setHSL(ring.hue + (rand() - 0.5) * 0.012, 0.95, ring.light),
+        rimColor: 0xfff1b0,
+        shadowColor: 0x2a1400,
+        rimPower: 2.1,
+        rimStrength: 1.1,
+        keyStrength: 1.15,
+        doubleSided: true,
+      });
+      const holder = new THREE.Group();
+      holder.rotation.z = angle;
+      const petal = new THREE.Mesh(createRayPetalGeometry(ring.width, len, 0.05, 0.22 + rand() * 0.18), mat);
+      petal.position.set(0, diskR * 0.86, ring.z);
+      const tilt = ring.tilt + (rand() - 0.5) * 0.12;
+      petal.rotation.x = tilt;
+      petal.rotation.y = (rand() - 0.5) * 0.3; // slight natural twist
+      petal.userData = { tilt, phase: rand() * Math.PI * 2, ring: ringIdx };
+      holder.add(petal);
+      head.add(holder);
+      petals.push(petal);
+    }
+  });
+
+  // Green bracts behind the petals
+  const greenMat = createChiaroscuroMaterial({
+    color: 0x2f7a3a,
+    rimColor: 0xb8f5a0,
+    shadowColor: 0x031006,
     rimPower: 1.9,
-    rimStrength: 1.25,
+    rimStrength: 1.0,
     doubleSided: true,
   });
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 32, 0.085, 10, false), stemMat));
+  for (let i = 0; i < 18; i++) {
+    const holder = new THREE.Group();
+    holder.rotation.z = (i / 18) * Math.PI * 2 + 0.09;
+    const bract = new THREE.Mesh(createRayPetalGeometry(0.16, 0.62, 0.03, 0.1), greenMat);
+    bract.position.set(0, diskR * 0.72, -0.16);
+    bract.rotation.x = -0.35;
+    holder.add(bract);
+    head.add(holder);
+  }
+  // Back of the head (calyx)
+  const calyx = new THREE.Mesh(new THREE.SphereGeometry(diskR * 0.82, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), greenMat);
+  calyx.rotation.x = -Math.PI / 2;
+  calyx.scale.set(1, 0.42, 1);
+  calyx.position.z = -0.06;
+  head.add(calyx);
 
-  // Three sculpted botanical leaves along the curved stem
+  // ---------- STEM + BROAD LEAVES ----------
+  const stemCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 1.45, -0.3),
+    new THREE.Vector3(0.05, 0.6, -0.32),
+    new THREE.Vector3(0.2, -1.2, -0.05),
+    new THREE.Vector3(-0.12, -3.1, 0.05),
+    new THREE.Vector3(0.05, -4.9, 0),
+  ]);
+  const stemMat = createChiaroscuroMaterial({
+    color: 0x3d8a3f,
+    rimColor: 0xb6f7a8,
+    shadowColor: 0x041206,
+    rimPower: 1.7,
+    rimStrength: 1.25,
+    fillStrength: 0.4,
+    doubleSided: true,
+  });
+  const leafMat = createChiaroscuroMaterial({
+    color: 0x4aa24a,
+    rimColor: 0xd2ffb8,
+    shadowColor: 0x06180a,
+    rimPower: 1.8,
+    rimStrength: 1.1,
+    keyStrength: 1.2,
+    fillStrength: 0.45,
+    doubleSided: true,
+  });
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 40, 0.1, 10, false), stemMat));
+
+  const leaves = [];
   [
-    { side: -1, y: -0.95, rotZ: 1.02 },
-    { side: 1, y: -2.05, rotZ: -1.06 },
-    { side: -1, y: -3.25, rotZ: 0.92 },
-  ].forEach((lf) => {
-    const leaf = new THREE.Mesh(createPetalGeometry(0.62, 1.65, 0.15, 0.34), stemMat);
-    leaf.position.set(lf.side * 0.1, lf.y, 0.05);
-    leaf.rotation.set(0.32, lf.side * 0.85, lf.rotZ);
-    group.add(leaf);
+    { t: 0.42, side: -1, size: 1.0, droop: 0.55 },
+    { t: 0.6, side: 1, size: 1.12, droop: 0.65 },
+    { t: 0.8, side: -1, size: 0.85, droop: 0.5 },
+  ].forEach((spec, idx) => {
+    const base = stemCurve.getPoint(spec.t);
+    const holder = new THREE.Group();
+    holder.position.copy(base);
+    holder.rotation.set(0.45, spec.side * 0.2, -spec.side * 1.0);
+    // short petiole, then the leaf blade
+    const petiole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.45, 6), stemMat);
+    petiole.position.y = 0.2;
+    holder.add(petiole);
+    const leaf = new THREE.Mesh(createLeafGeometry(0.62 * spec.size, 1.75 * spec.size, 0.12, spec.droop), leafMat);
+    leaf.position.y = 0.38;
+    holder.add(leaf);
+    holder.userData = { baseRotZ: holder.rotation.z, phase: idx * 1.7 };
+    group.add(holder);
+    leaves.push(holder);
   });
 
-  function updateRose(time) {
-    blossom.rotation.y = time * 0.22;
-    const breath = Math.sin(time * 0.9) * 0.055;
+  // ---------- ANIMATION ----------
+  const tmpLocal = new THREE.Vector3();
+  let yaw = -0.35;
+  let pitch = 0.05;
+
+  function updateSunflower(time, dt = 0.016, cameraPos = null) {
+    // Gentle breeze
+    group.rotation.z = Math.sin(time * 0.55) * 0.02;
+    for (const lf of leaves) {
+      lf.rotation.z = lf.userData.baseRotZ + Math.sin(time * 0.9 + lf.userData.phase) * 0.05;
+    }
+
+    // Heliotropism: the head slowly turns to face the camera (as a sunflower follows the sun)
+    let targetYaw = -0.35;
+    let targetPitch = 0.05;
+    if (cameraPos) {
+      tmpLocal.copy(cameraPos);
+      headPivot.parent.worldToLocal(tmpLocal);
+      tmpLocal.sub(headPivot.position);
+      if (tmpLocal.z > 0.5) {
+        targetYaw = Math.max(-0.75, Math.min(0.75, Math.atan2(tmpLocal.x, tmpLocal.z)));
+        targetPitch = Math.max(-0.35, Math.min(0.35, -Math.atan2(tmpLocal.y, Math.hypot(tmpLocal.x, tmpLocal.z))));
+      }
+    }
+    const k = 1 - Math.exp(-Math.max(0.001, dt) * 0.9);
+    yaw += (targetYaw - yaw) * k;
+    pitch += (targetPitch - pitch) * k;
+    headPivot.rotation.set(pitch + Math.sin(time * 0.7) * 0.02, yaw, Math.sin(time * 0.45) * 0.03);
+
+    // Petals breathe softly, a slow spin of the whole head feels alive without looking mechanical
+    head.rotation.z = Math.sin(time * 0.18) * 0.08;
     for (const p of petals) {
-      p.rotation.x = -(p.userData.baseTilt + breath * p.userData.f);
+      p.rotation.x = p.userData.tilt + Math.sin(time * 1.1 + p.userData.phase) * 0.035;
     }
   }
 
-  return { group, updateRose };
+  return { group, updateSunflower };
 }
 
 /* ------------------------------------------------------------------ */
