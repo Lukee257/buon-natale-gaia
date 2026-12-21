@@ -28,17 +28,17 @@ window.CONFIG = {
 
   memories: {
     bus: {
-      date: "CAPITOLO 01 // DOVE TUTTO È INIZIATO",
+      date: "CAPITOLO 01 · DOVE TUTTO È INIZIATO",
       title: "Quel posto sul pullman",
       text: "Chiedevi sempre se il posto accanto a me fosse libero. Io tenevo le AirPods nelle orecchie facendo finta di ascoltare la musica, solo perché ero troppo impacciato e mi vergognavo a parlarti.",
     },
     mcdonalds: {
-      date: "CAPITOLO 02 // LA PRIMA USCITA",
+      date: "CAPITOLO 02 · LA PRIMA USCITA",
       title: "La fermata del McDonald's",
       text: "Lo stesso pullman, ma stavolta siamo scesi insieme. La nostra prima vera uscita: patatine, risate e la fine di tutta la timidezza.",
     },
     barcelona: {
-      date: "CAPITOLO 04 // SETTEMBRE 2026",
+      date: "CAPITOLO 04 · SETTEMBRE 2026",
       title: "Barcellona & Sagrada Família",
       text: "Il nostro primo vero viaggio insieme. Salire fino in cima alla Sagrada Família, perderci tra i colori di Gaudí e capire che il posto più bello è sempre dove sei tu.",
     },

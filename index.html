@@ -27,15 +27,16 @@
 
     <div class="controls" role="toolbar" aria-label="Controlli visualizzazione">
       <button id="btn-audio" class="pill" type="button" title="Attiva o silenzia la musica">
-        ♪ AUDIO
+        ♪ MUSICA
       </button>
-      <button id="btn-autopilot" class="pill" type="button" title="Vola da solo attraverso il mondo">
+      <button id="btn-autopilot" class="pill" type="button" title="Lasciati portare attraverso il viaggio">
         <span class="dot"></span> AUTO
       </button>
-      <button id="btn-detail" class="pill" type="button" title="Cambia densità dei caratteri ASCII">
+      <!-- Densità e palette: si impostano da config.js (visuals). Togli "hidden" per riavere i pulsanti. -->
+      <button id="btn-detail" class="pill" type="button" title="Cambia densità dei caratteri ASCII" hidden>
         ULTRA
       </button>
-      <button id="btn-palette" class="pill" type="button" title="Cambia palette colori">
+      <button id="btn-palette" class="pill" type="button" title="Cambia palette colori" hidden>
         COLOR
       </button>
       <button id="btn-reality" class="pill pill-accent" type="button" title="Passa da ASCII a 3D reale">
@@ -74,7 +75,7 @@
     <h2 id="card-title" class="card-title"></h2>
     <p id="card-text" class="card-text"></p>
     <button id="card-inspect" class="card-btn" type="button" hidden>
-      [ RIVELA FOTO / VIDEO NITIDO ]
+      GUARDALO DA VICINO ↗
     </button>
   </aside>
 
@@ -82,7 +83,7 @@
   <section id="overlay-letter" class="stage-overlay letter-overlay">
     <div class="letter-glass">
       <div class="letter-header">
-        <span class="eyebrow">CAPITOLO 06 // LETTERA</span>
+        <span class="eyebrow">CAPITOLO 06 · LETTERA</span>
         <h2 id="letter-heading" class="letter-heading"></h2>
       </div>
       <div id="letter-body" class="letter-body"></div>
@@ -139,7 +140,7 @@
 
   <!-- Bottom telemetry micro-bar -->
   <footer class="hud-bottom">
-    <span id="hud-coords" class="telemetry">Z 000.0 // 00%</span>
+    <span></span>
     <span id="hud-chapter" class="telemetry">01 · L'ALBERO</span>
   </footer>
 

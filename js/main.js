@@ -46,6 +46,12 @@ function createInspector(audio) {
 
   const RAMP = " .':-~=+!*vxH#%@";
   let videoRaf = null;
+  const sample = document.createElement("canvas");
+  const sctx = sample.getContext("2d", { willReadFrequently: true });
+
+  // The inspector video is routed through WebAudio (fades instead of clicks)
+  vidEl.crossOrigin = "anonymous";
+  if (audio) audio.registerInspectorVideo(vidEl);
 
   function drawAsciiFrame(source) {
     const sw = source.videoWidth || source.naturalWidth || source.width || 768;
@@ -61,10 +67,10 @@ function createInspector(audio) {
 
     const cols = 136;
     const rows = Math.max(20, Math.round(cols * (sh / sw) * 0.56));
-    const sample = document.createElement("canvas");
-    sample.width = cols;
-    sample.height = rows;
-    const sctx = sample.getContext("2d", { willReadFrequently: true });
+    if (sample.width !== cols || sample.height !== rows) {
+      sample.width = cols;
+      sample.height = rows;
+    }
     sctx.drawImage(source, 0, 0, cols, rows);
 
     let data;
@@ -144,9 +150,9 @@ function createInspector(audio) {
   function close() {
     if (videoRaf) cancelAnimationFrame(videoRaf);
     videoRaf = null;
-    vidEl.pause();
-    vidEl.muted = true;
-    if (audio) audio.setInspectorDuck(false);
+    // Fade the sound out, then pause (an instant pause/mute is what made the "pop")
+    if (audio) audio.stopInspectorVideo();
+    else vidEl.pause();
     modal.hidden = true;
   }
 
@@ -165,12 +171,15 @@ function createInspector(audio) {
     if (photoCard.photoState.isVideo) {
       imgEl.hidden = true;
       vidEl.hidden = false;
-      vidEl.src = photoCard.photoState.src;
-      // Sync Inspector video sound cleanly with global Audio state (full clarity!)
-      const hasSound = audio && audio.isActive();
-      vidEl.muted = !hasSound;
-      vidEl.volume = 1.0;
-      if (audio) audio.setInspectorDuck(Boolean(hasSound));
+      if (!vidEl.src.endsWith(photoCard.photoState.src)) vidEl.src = photoCard.photoState.src;
+      try {
+        vidEl.currentTime = 0;
+      } catch {
+        // ignore seek errors before metadata
+      }
+      // Sound fades in through WebAudio (only if audio is on)
+      if (audio) audio.setInspectorPlaying(photoCard.photoState.hasAudio !== false);
+      else vidEl.muted = true;
       vidEl.play().catch(() => {});
       const tickVideo = () => {
         if (modal.hidden) return;
@@ -183,9 +192,8 @@ function createInspector(audio) {
       videoRaf = requestAnimationFrame(tickVideo);
     } else {
       vidEl.hidden = true;
-      vidEl.pause();
-      vidEl.muted = true;
-      if (audio) audio.setInspectorDuck(false);
+      if (audio) audio.stopInspectorVideo();
+      else vidEl.pause();
       imgEl.hidden = false;
       imgEl.src = photoCard.photoState.isReal
         ? photoCard.photoState.src
@@ -200,9 +208,8 @@ function createInspector(audio) {
   }
 
   function syncAudio(isOn) {
-    if (!modal.hidden && !vidEl.hidden) {
-      vidEl.muted = !isOn;
-      if (audio) audio.setInspectorDuck(Boolean(isOn));
+    if (!modal.hidden && !vidEl.hidden && audio) {
+      audio.setInspectorPlaying(Boolean(isOn));
     }
   }
 
@@ -236,7 +243,7 @@ async function init() {
   $("#finale-sub").textContent = CONFIG.gift.lockedSubtitle;
   $("#finale-meta").textContent =
     (days ? `INSIEME DA ${days} GIORNI · ` : "") +
-    `FATTO CON AMORE DA ${CONFIG.from.toUpperCase()} // ${CONFIG.year}`;
+    `FATTO CON AMORE DA ${CONFIG.from.toUpperCase()} · ${CONFIG.year}`;
 
   const giftCardsEl = $("#gift-cards");
   (CONFIG.gift.items || []).forEach((item, idx) => {
@@ -421,10 +428,10 @@ async function init() {
     const detail = DETAIL_MODES[detailIdx];
     const pal = PALETTE_MODES[paletteIdx];
 
-    $("#btn-detail").textContent = detail.label;
+    if ($("#btn-detail")) $("#btn-detail").textContent = detail.label;
     post.uniforms.uCellHeight.value = detail.cellH * dpr * mobileScale;
 
-    $("#btn-palette").textContent = pal.label;
+    if ($("#btn-palette")) $("#btn-palette").textContent = pal.label;
     post.uniforms.uPalette.value = pal.uniform;
 
     const realBtn = $("#btn-reality");
@@ -440,12 +447,12 @@ async function init() {
     inspector.syncAudio(on);
   });
 
-  $("#btn-detail").addEventListener("click", () => {
+  $("#btn-detail")?.addEventListener("click", () => {
     detailIdx = (detailIdx + 1) % DETAIL_MODES.length;
     syncControlLabels();
   });
 
-  $("#btn-palette").addEventListener("click", () => {
+  $("#btn-palette")?.addEventListener("click", () => {
     paletteIdx = (paletteIdx + 1) % PALETTE_MODES.length;
     syncControlLabels();
   });
@@ -567,13 +574,15 @@ async function init() {
   const cardText = $("#card-text");
   const cardInspect = $("#card-inspect");
   const railFill = $("#rail-fill");
-  const hudCoords = $("#hud-coords");
   const hudChapter = $("#hud-chapter");
 
   const letterChapterT = world.chapters.find((c) => c.id === "letter").t;
+  if (new URLSearchParams(location.search).has("debug")) {
+    window.__gaia = { world, audio, stations: world.stations.map((s) => ({ id: s.id, t: s.t })) };
+  }
   let lastTime = performance.now();
 
-  function updateHUD(t, cameraZ) {
+  function updateHUD(t) {
     railFill.style.height = `${(t * 100).toFixed(1)}%`;
 
     let activeChapIdx = 0;
@@ -582,7 +591,6 @@ async function init() {
     }
     railButtons.forEach((btn, i) => btn.classList.toggle("active", i === activeChapIdx));
     hudChapter.textContent = world.chapters[activeChapIdx].label;
-    hudCoords.textContent = `Z ${Math.abs(cameraZ).toFixed(1).padStart(5, "0")} // ${String(Math.round(t * 100)).padStart(2, "0")}%`;
 
     overlayHero.classList.toggle("active", t < 0.032);
     const inLetter = Math.abs(t - letterChapterT) < 0.026;
@@ -649,7 +657,7 @@ async function init() {
     const targetMix = realityMode ? 0.0 : 1.0;
     asciiMixCurrent += (targetMix - asciiMixCurrent) * Math.min(1, dt * 6.0);
 
-    const { cameraZ } = world.update(elapsed, dt, smoothProgress, pointerSmooth);
+    const { revealActive } = world.update(elapsed, dt, smoothProgress, pointerSmooth);
 
     // Spatial dreamy-memory audio sculpting for 3D videos
     audio.updateVideoMemories(world.camera.position, world.videoEntries, inspector.isOpen());
@@ -681,9 +689,9 @@ async function init() {
     post.uniforms.uTime.value = elapsed;
     post.uniforms.uAsciiMix.value = asciiMixCurrent;
     post.uniforms.uVelocity.value = velocity;
-    post.render(world.scene, world.camera);
+    post.render(world.scene, world.camera, revealActive && asciiMixCurrent > 0.01);
 
-    updateHUD(smoothProgress, cameraZ);
+    updateHUD(smoothProgress);
   }
 
   requestAnimationFrame(animate);

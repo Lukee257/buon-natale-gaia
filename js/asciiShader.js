@@ -73,10 +73,29 @@ const FRAG = /* glsl */ `
   uniform float uPalette;
   uniform vec2 uMouse;
   uniform float uVelocity;
+  uniform sampler2D tReveal;
+  uniform float uRevealOn;
+  uniform float uGlow;
 
   varying vec2 vUv;
 
   const float PI = 3.14159265359;
+
+  // Crisp sample of the 3D scene (level 0: the target is mipmapped only for the soft glow)
+  vec3 sceneAt(vec2 uv) {
+    return textureLod(tDiffuse, uv, 0.0).rgb;
+  }
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  vec3 linearToSrgb(vec3 c) {
+    c = max(c, vec3(0.0));
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+  }
 
   // Perceptual BT.601 luminance (sharp, crisp terminal tone separation)
   float getLuma(vec3 c) {
@@ -125,23 +144,23 @@ const FRAG = /* glsl */ `
     vec2 stepUv = 1.0 / cellCount;
 
     // Sample center cell (plus subtle chromatic velocity dispersion during fast flight)
-    vec3 colC = texture2D(tDiffuse, sampleUv).rgb;
+    vec3 colC = sceneAt(sampleUv);
     float shift = clamp(abs(uVelocity) * 0.009, 0.0, 0.0035);
     if (shift > 0.00025) {
-      colC.r = mix(colC.r, texture2D(tDiffuse, sampleUv + vec2(shift, 0.0)).r, 0.6);
-      colC.b = mix(colC.b, texture2D(tDiffuse, sampleUv - vec2(shift, 0.0)).b, 0.6);
+      colC.r = mix(colC.r, sceneAt(sampleUv + vec2(shift, 0.0)).r, 0.6);
+      colC.b = mix(colC.b, sceneAt(sampleUv - vec2(shift, 0.0)).b, 0.6);
     }
 
     // 3x3 Neighborhood luminance for GPU Sobel Edge Detection
-    float lTL = getLuma(texture2D(tDiffuse, sampleUv + vec2(-stepUv.x,  stepUv.y)).rgb);
-    float lTC = getLuma(texture2D(tDiffuse, sampleUv + vec2(     0.0,  stepUv.y)).rgb);
-    float lTR = getLuma(texture2D(tDiffuse, sampleUv + vec2( stepUv.x,  stepUv.y)).rgb);
-    float lML = getLuma(texture2D(tDiffuse, sampleUv + vec2(-stepUv.x,      0.0)).rgb);
+    float lTL = getLuma(sceneAt(sampleUv + vec2(-stepUv.x,  stepUv.y)));
+    float lTC = getLuma(sceneAt(sampleUv + vec2(     0.0,  stepUv.y)));
+    float lTR = getLuma(sceneAt(sampleUv + vec2( stepUv.x,  stepUv.y)));
+    float lML = getLuma(sceneAt(sampleUv + vec2(-stepUv.x,      0.0)));
     float lMC = getLuma(colC);
-    float lMR = getLuma(texture2D(tDiffuse, sampleUv + vec2( stepUv.x,      0.0)).rgb);
-    float lBL = getLuma(texture2D(tDiffuse, sampleUv + vec2(-stepUv.x, -stepUv.y)).rgb);
-    float lBC = getLuma(texture2D(tDiffuse, sampleUv + vec2(     0.0, -stepUv.y)).rgb);
-    float lBR = getLuma(texture2D(tDiffuse, sampleUv + vec2( stepUv.x, -stepUv.y)).rgb);
+    float lMR = getLuma(sceneAt(sampleUv + vec2( stepUv.x,      0.0)));
+    float lBL = getLuma(sceneAt(sampleUv + vec2(-stepUv.x, -stepUv.y)));
+    float lBC = getLuma(sceneAt(sampleUv + vec2(     0.0, -stepUv.y)));
+    float lBR = getLuma(sceneAt(sampleUv + vec2( stepUv.x, -stepUv.y)));
 
     // Sobel gradient components (gx = rightwards, gy = upwards)
     float gx = (lTR + 2.0 * lMR + lBR) - (lTL + 2.0 * lML + lBL);
@@ -151,10 +170,10 @@ const FRAG = /* glsl */ `
     // Average color slightly with brightest neighbor on strong edges so dark edge pixels pick up object hue
     vec3 edgeCol = colC;
     if (edgeMag > 0.22 && lMC < 0.12) {
-      vec3 n1 = texture2D(tDiffuse, sampleUv + vec2(stepUv.x, 0.0)).rgb;
-      vec3 n2 = texture2D(tDiffuse, sampleUv - vec2(stepUv.x, 0.0)).rgb;
-      vec3 n3 = texture2D(tDiffuse, sampleUv + vec2(0.0, stepUv.y)).rgb;
-      vec3 n4 = texture2D(tDiffuse, sampleUv - vec2(0.0, stepUv.y)).rgb;
+      vec3 n1 = sceneAt(sampleUv + vec2(stepUv.x, 0.0));
+      vec3 n2 = sceneAt(sampleUv - vec2(stepUv.x, 0.0));
+      vec3 n3 = sceneAt(sampleUv + vec2(0.0, stepUv.y));
+      vec3 n4 = sceneAt(sampleUv - vec2(0.0, stepUv.y));
       edgeCol = max(max(colC, max(n1, n2)), max(n3, n4)) * 0.82;
     }
 
@@ -209,8 +228,29 @@ const FRAG = /* glsl */ `
     // Pure #000000 void + razor-sharp luminous characters
     vec3 asciiRgb = inkColor * glyphMask * pointerBoost;
 
+    // Soft luminous halo: light gently bleeds around the glyphs (dreamy, not a terminal)
+    vec3 halo = textureLod(tDiffuse, vUv, 4.0).rgb * 0.55 + textureLod(tDiffuse, vUv, 5.5).rgb * 0.45;
+    float haloLuma = getLuma(halo);
+    halo *= smoothstep(0.015, 0.22, haloLuma); // only light sources glow, flat areas stay crisp
+    vec3 haloCol = uPalette < 0.5 ? halo : applyPalette(halo, haloLuma, uPalette) * haloLuma;
+    asciiRgb += haloCol * uGlow;
+
+    // Memory reveal: in front of a photo/video, the characters dissolve cell by cell
+    // into the real picture (tReveal.rgb = sRGB photo, .a = reveal amount * soft edge)
+    if (uRevealOn > 0.5) {
+      float cellReveal = texture2D(tReveal, sampleUv).a;
+      if (cellReveal > 0.002) {
+        vec4 rv = texture2D(tReveal, vUv);
+        float h = hash12(cellIndex);
+        float on = smoothstep(h * 0.7, h * 0.7 + 0.3, cellReveal);
+        // The picture first glows faintly behind the characters, then cell by cell becomes real
+        vec3 underlay = rv.rgb * smoothstep(0.0, 0.8, cellReveal) * 0.5;
+        asciiRgb = mix(asciiRgb + underlay, rv.rgb, on);
+      }
+    }
+
     // Real 3D image for smooth ASCII <-> Reality morph
-    vec3 realRgb = texture2D(tDiffuse, vUv).rgb;
+    vec3 realRgb = sceneAt(vUv);
     vec3 finalRgb = mix(realRgb, asciiRgb, uAsciiMix);
 
     // Gentle radial vignette so edges stay deeply framed
@@ -241,6 +281,9 @@ export function createAsciiPostPass(renderer) {
     uPalette: { value: 0.0 },
     uMouse: { value: new THREE.Vector2(0.5, 0.5) },
     uVelocity: { value: 0 },
+    tReveal: { value: null },
+    uRevealOn: { value: 0 },
+    uGlow: { value: 0.26 },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -255,23 +298,56 @@ export function createAsciiPostPass(renderer) {
   quad.frustumCulled = false;
   postScene.add(quad);
 
-  let target = new THREE.WebGLRenderTarget(1, 1, {
+  // Scene target is mipmapped so the shader can read a cheap blurred version for the glow
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    minFilter: THREE.LinearMipmapLinearFilter,
+    magFilter: THREE.LinearFilter,
+    format: THREE.RGBAFormat,
+    generateMipmaps: true,
+  });
+
+  // Reveal target: only the photo/video "reveal" meshes (layer 1) are drawn here
+  const revealTarget = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     format: THREE.RGBAFormat,
   });
+  uniforms.tReveal.value = revealTarget.texture;
+  const prevClear = new THREE.Color();
 
   function resize(width, height, dpr) {
     const pw = Math.max(1, Math.floor(width * dpr));
     const ph = Math.max(1, Math.floor(height * dpr));
     target.setSize(pw, ph);
+    revealTarget.setSize(pw, ph);
     uniforms.uResolution.value.set(pw, ph);
   }
 
-  function render(scene, camera) {
+  function renderRevealPass(scene, camera) {
+    const bg = scene.background;
+    const prevAlpha = renderer.getClearAlpha();
+    renderer.getClearColor(prevClear);
+
+    scene.background = null;
+    renderer.setClearColor(0x000000, 0);
+    camera.layers.set(1);
+    renderer.setRenderTarget(revealTarget);
+    renderer.clear();
+    renderer.render(scene, camera);
+    camera.layers.set(0);
+
+    scene.background = bg;
+    renderer.setClearColor(prevClear, prevAlpha);
+  }
+
+  function render(scene, camera, revealActive = false) {
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     uniforms.tDiffuse.value = target.texture;
+
+    if (revealActive) renderRevealPass(scene, camera);
+    uniforms.uRevealOn.value = revealActive ? 1 : 0;
+
     renderer.setRenderTarget(null);
     renderer.render(postScene, postCamera);
   }

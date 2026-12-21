@@ -431,23 +431,7 @@ export function buildChristmasTree(particleTex) {
   });
   group.add(starGroup);
 
-  const orbitRing1 = new THREE.Mesh(
-    new THREE.TorusGeometry(4.6, 0.022, 8, 96),
-    new THREE.MeshBasicMaterial({ color: 0xf5d08a, transparent: true, opacity: 0.48 })
-  );
-  orbitRing1.rotation.set(1.22, 0.35, 0);
-  orbitRing1.position.y = 0.8;
-  group.add(orbitRing1);
-
-  const orbitRing2 = new THREE.Mesh(
-    new THREE.TorusGeometry(5.4, 0.018, 8, 96),
-    new THREE.MeshBasicMaterial({ color: 0x64dfdf, transparent: true, opacity: 0.36 })
-  );
-  orbitRing2.rotation.set(1.78, -0.4, 0.2);
-  orbitRing2.position.y = 1.4;
-  group.add(orbitRing2);
-
-  return { group, starGroup, ornaments, orbitRing1, orbitRing2 };
+  return { group, starGroup, ornaments };
 }
 
 /* ------------------------------------------------------------------ */

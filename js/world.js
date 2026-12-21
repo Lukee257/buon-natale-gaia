@@ -217,6 +217,51 @@ function buildMediaCanvas({ src, hasAudio, index, title, date, text, width = 6.2
   });
 
   const mediaMesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mediaMat);
+
+  // "Reveal" twin: drawn only in the reveal pass (layer 1). When the camera reaches the
+  // memory, the post shader dissolves the ASCII characters into this real, sharp image.
+  const revealUniforms = {
+    uMap: uniforms.uMap, // shared: follows the live photo/video texture
+    uReveal: { value: 0 },
+  };
+  const revealMat = new THREE.ShaderMaterial({
+    uniforms: revealUniforms,
+    transparent: false,
+    blending: THREE.NoBlending,
+    depthTest: true, // the nearest memory wins where two overlap
+    depthWrite: true,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap;
+      uniform float uReveal;
+      varying vec2 vUv;
+
+      vec3 linearToSrgb(vec3 c) {
+        c = max(c, vec3(0.0));
+        return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+      }
+
+      void main() {
+        vec3 col = linearToSrgb(texture2D(uMap, vUv).rgb);
+        // Same soft feathered edge as the ASCII version, so the photo melts into the characters
+        vec2 p = abs(vUv * 2.0 - 1.0);
+        float edge = smoothstep(1.0, 0.78, p.x) * smoothstep(1.0, 0.78, p.y) * smoothstep(1.36, 0.92, length(p));
+        gl_FragColor = vec4(col * edge, uReveal * edge);
+      }
+    `,
+  });
+  const revealMesh = new THREE.Mesh(mediaMesh.geometry, revealMat);
+  revealMesh.layers.set(1);
+  revealMesh.visible = false; // drawn only while it is being revealed
+  revealMesh.raycast = () => {};
+  mediaMesh.add(revealMesh);
+
   mediaMesh.userData.photoCard = {
     index,
     title,
@@ -226,6 +271,9 @@ function buildMediaCanvas({ src, hasAudio, index, title, date, text, width = 6.2
     group,
     rimMat: null,
     uniforms,
+    revealUniforms,
+    revealMesh,
+    reveal: 0,
   };
   group.add(mediaMesh);
 
@@ -434,7 +482,7 @@ export function createWorld(config) {
   // ---------- CINEMATIC CAMERA FLIGHT SPLINE (Walkthrough Coach Bus -> Road -> McDonald's!) ----------
   // Using centripetal Catmull-Rom + phase-locked spline parameter u so ZERO kinks, loops, or whips!
   const camPoints = [
-    new THREE.Vector3(0.0, 0.9, 13.8),                  // Hero Botanical Pine
+    new THREE.Vector3(0.0, 1.2, 21.0),                  // Hero Botanical Pine
     new THREE.Vector3(4.4, 1.35, -3.5),                 // Smooth arc around the right side of the Tree
     new THREE.Vector3(2.1, 1.28, busZ + 22.5),          // Approach front 3/4 exterior of the Coach Bus
     new THREE.Vector3(0.32, 1.06, busZ + 11.4),         // Enter smoothly through front panoramic windshield
@@ -445,7 +493,7 @@ export function createWorld(config) {
   ];
 
   const lookPoints = [
-    new THREE.Vector3(0.0, 0.9, 0.0),                   // Framing Botanical Pine
+    new THREE.Vector3(0.0, -1.5, 0.0),                  // Framing Botanical Pine (tree sits above the title)
     new THREE.Vector3(0.6, 0.9, -18.0),                 // Turning smoothly ahead toward the bus
     new THREE.Vector3(0.0, 0.72, busZ + 10.5),          // Looking at sculpted bus front & headlights
     new THREE.Vector3(-0.22, 0.72, busZ + 1.2),         // Gliding down center aisle past driver cockpit
@@ -478,8 +526,9 @@ export function createWorld(config) {
   lookPoints.push(new THREE.Vector3(0.8, 0.55, letterZ));
 
   // Finale Gift Box + Beating Heart
-  camPoints.push(new THREE.Vector3(0, 1.45, finaleZ + 14.2));
-  lookPoints.push(new THREE.Vector3(0, 1.25, finaleZ + 0.8));
+  // (framed high so the heart & gift sit above the finale text and gift cards)
+  camPoints.push(new THREE.Vector3(0, 2.0, finaleZ + 19.0));
+  lookPoints.push(new THREE.Vector3(0, -0.3, finaleZ + 0.8));
 
   const camCurve = new THREE.CatmullRomCurve3(camPoints, false, "centripetal");
   const lookCurve = new THREE.CatmullRomCurve3(lookPoints, false, "centripetal");
@@ -591,9 +640,9 @@ export function createWorld(config) {
     const exitBus = smoothstep01(busZ - 20.0, busZ - 12.0, tmpPos.z);
     const inBusSmooth = enterBus * exitBus; // 0 outside -> smoothly 1 inside -> smoothly 0 after exit
 
-    const pxScale = THREE.MathUtils.lerp(1.35, 0.32, inBusSmooth);
-    const pyScale = THREE.MathUtils.lerp(0.78, 0.22, inBusSmooth);
-    const bobAmp = THREE.MathUtils.lerp(0.10, 0.03, inBusSmooth);
+    const pxScale = THREE.MathUtils.lerp(0.75, 0.24, inBusSmooth);
+    const pyScale = THREE.MathUtils.lerp(0.42, 0.16, inBusSmooth);
+    const bobAmp = THREE.MathUtils.lerp(0.07, 0.025, inBusSmooth);
 
     desiredCam.set(
       tmpPos.x + pointer.x * pxScale,
@@ -601,8 +650,8 @@ export function createWorld(config) {
       tmpPos.z
     );
     desiredLook.set(
-      tmpLook.x + pointer.x * THREE.MathUtils.lerp(0.42, 0.18, inBusSmooth),
-      tmpLook.y + pointer.y * THREE.MathUtils.lerp(0.32, 0.14, inBusSmooth),
+      tmpLook.x + pointer.x * THREE.MathUtils.lerp(0.3, 0.14, inBusSmooth),
+      tmpLook.y + pointer.y * THREE.MathUtils.lerp(0.22, 0.1, inBusSmooth),
       tmpLook.z
     );
 
@@ -627,8 +676,6 @@ export function createWorld(config) {
     tree.group.rotation.y = time * 0.12;
     tree.starGroup.rotation.y = -time * 0.65;
     tree.starGroup.scale.setScalar(1 + Math.sin(time * 2.6) * 0.08);
-    tree.orbitRing1.rotation.z = time * 0.2;
-    tree.orbitRing2.rotation.z = -time * 0.15;
     for (const bulb of tree.ornaments) {
       bulb.scale.setScalar(0.7 + 0.45 * (0.5 + 0.5 * Math.sin(time * 2.5 + bulb.userData.phase)));
     }
@@ -643,9 +690,23 @@ export function createWorld(config) {
     sagrada.updateSagrada(time);
 
     // 5. Real Photos & Videos levitation + proximity playback
+    let revealActive = false;
+    const revealK = 1 - Math.exp(-Math.max(0.001, dt) * 2.6);
     for (const mesh of interactiveMeshes) {
-      const g = mesh.userData.photoCard.group;
+      const card = mesh.userData.photoCard;
+      const g = card.group;
       g.position.y = g.userData.baseY + Math.sin(time * 0.9 + g.userData.phase) * 0.2;
+
+      // The memory "comes into focus" while the camera is framed in front of it
+      const dzCam = camera.position.z - g.position.z;
+      const target = card.photoState.isReal
+        ? smoothstep01(19.5, 14.0, dzCam) * (1 - smoothstep01(8.5, 5.0, dzCam))
+        : 0;
+      card.reveal += (target - card.reveal) * revealK;
+      if (card.reveal < 0.002 && target === 0) card.reveal = 0;
+      card.revealUniforms.uReveal.value = card.reveal;
+      card.revealMesh.visible = card.reveal > 0;
+      if (card.reveal > 0) revealActive = true;
     }
     for (const v of videoElements) {
       if (!v.state.isVideo) continue;
@@ -735,7 +796,7 @@ export function createWorld(config) {
     }
     snowGeo.attributes.position.needsUpdate = true;
 
-    return { cameraZ: camera.position.z };
+    return { cameraZ: camera.position.z, revealActive };
   }
 
   return {

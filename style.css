@@ -123,6 +123,8 @@ html, body {
   transition: border-color 0.25s, background 0.25s, color 0.25s, transform 0.2s;
 }
 
+.pill[hidden] { display: none; }
+
 .pill:hover {
   border-color: rgba(255, 255, 255, 0.45);
   background: rgba(20, 24, 36, 0.78);
@@ -398,9 +400,10 @@ html, body {
 
 .card-text {
   margin: 0 0 14px;
-  font-size: 12.5px;
-  line-height: 1.65;
-  color: rgba(238, 241, 246, 0.8);
+  font-family: var(--serif);
+  font-size: clamp(17px, 1.6vw, 19px);
+  line-height: 1.5;
+  color: rgba(242, 244, 248, 0.88);
 }
 
 .card-btn {
@@ -720,8 +723,10 @@ html, body {
 
 .inspector-text {
   margin: 0;
-  font-size: 12px;
-  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.45;
+  color: rgba(242, 244, 248, 0.72);
   max-width: 480px;
 }
 
