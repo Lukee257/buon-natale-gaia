@@ -534,6 +534,15 @@ async function init() {
   window.addEventListener("pointerdown", unlockOnce, { passive: true });
   window.addEventListener("keydown", unlockOnce, { passive: true });
 
+  // iOS counts only a completed tap (not pointerdown, not a scroll) as permission for media
+  let mediaUnlocked = false;
+  window.addEventListener("click", () => {
+    audio.resumeFromGesture();
+    if (mediaUnlocked || !window.matchMedia("(pointer: coarse)").matches) return;
+    mediaUnlocked = true;
+    world.unlockVideos();
+  }, { capture: true, passive: true });
+
   // Scroll tracking (ignore programmatic scrollTo pixel-rounding while autopilot drives float progress)
   function readScroll() {
     if (autopilot) return;

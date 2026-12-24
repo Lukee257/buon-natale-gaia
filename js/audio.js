@@ -254,7 +254,8 @@ export function createAudioEngine(mp3Url) {
 
     ensureContext();
     if (ctx.state === "suspended") {
-      await ctx.resume().catch(() => {});
+      // On iOS resume() stays pending until a real tap: never wait on it forever
+      await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
     }
 
     if (mode === "unknown") {
@@ -339,7 +340,7 @@ export function createAudioEngine(mp3Url) {
       }
 
       // Element is routed through WebAudio gains: unmute it (its gains start near zero)
-      if (videoEl.muted) {
+      if (videoEl.muted && !entry.state.soundBlocked) {
         videoEl.muted = false;
         videoEl.volume = 1.0;
       }
@@ -469,7 +470,13 @@ export function createAudioEngine(mp3Url) {
     }, 320);
   }
 
+  /** Call inside a tap: (re)starts the audio clock if iOS is holding it. */
+  function resumeFromGesture() {
+    if (active && ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+  }
+
   return {
+    resumeFromGesture,
     enable,
     disable,
     toggle,

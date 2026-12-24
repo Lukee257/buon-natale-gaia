@@ -77,12 +77,17 @@ function loadMediaTexture(src, index, title, date, onLoaded, hasAudioHint) {
 
   if (VIDEO_EXT.test(src)) {
     const video = document.createElement("video");
-    video.src = src;
-    video.loop = true;
-    video.muted = true;
-    video.playsInline = true;
+    // Attributes must be in place before src: iOS only allows inline muted playback
     video.crossOrigin = "anonymous";
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.loop = true;
     video.preload = "auto";
+    video.src = src;
+    state.video = video;
 
     const syncDurationMeta = () => {
       if (Number.isFinite(video.duration) && video.duration > 0) {
@@ -710,9 +715,21 @@ export function createWorld(config) {
       if (card.reveal > 0) revealActive = true;
     }
     for (const v of videoElements) {
-      if (!v.state.isVideo) continue;
-      const vid = v.state.source;
       const dz = camera.position.z - v.z; // > 0 in front of video, < 0 past behind it
+      if (!v.state.isVideo) {
+        // iPhone/iPad ignore preload: the first frame only arrives after play().
+        // Wake the video while it is still ahead ("loadeddata" then pauses it again).
+        const pending = v.state.video;
+        if (pending && dz <= 75 && dz >= -8 && time >= (v.nextKick || 0)) {
+          v.nextKick = time + 1.5;
+          if (pending.paused) {
+            pending.muted = true;
+            pending.play().catch(() => {});
+          }
+        }
+        continue;
+      }
+      const vid = v.state.source;
 
       // Dreamy Living-Memory Choreography:
       //  - Visible ahead (dz 31.5 -> 23.5): alive in ultra-gentle 0.10x slow-motion, so even after
@@ -751,8 +768,19 @@ export function createWorld(config) {
           vid.playbackRate = targetRate;
         }
 
-        if (vid.paused && !vid.ended) {
-          vid.play().catch(() => {});
+        if (vid.paused && !vid.ended && !v.starting) {
+          v.starting = true;
+          vid.play().then(
+            () => { v.starting = false; },
+            (err) => {
+              v.starting = false;
+              // Sound not allowed yet (iOS, before a tap): a silent video beats a frozen one
+              if (err && err.name === "NotAllowedError") {
+                v.state.soundBlocked = true;
+                vid.muted = true;
+              }
+            }
+          );
         }
       } else if (inResetZone) {
         if (!vid.paused) vid.pause();
@@ -800,7 +828,24 @@ export function createWorld(config) {
     return { cameraZ: camera.position.z, revealActive };
   }
 
+  // Call inside a tap: iOS then lets these videos load, play and be un-muted from code
+  function unlockVideos() {
+    for (const v of videoElements) {
+      const vid = v.state.video;
+      if (!vid) continue;
+      v.state.soundBlocked = false;
+      if (!v.state.isVideo) {
+        vid.load();
+        v.nextKick = 0;
+      } else {
+        const wasPaused = vid.paused;
+        vid.play().then(() => { if (wasPaused) vid.pause(); }, () => {});
+      }
+    }
+  }
+
   return {
+    unlockVideos,
     scene,
     camera,
     chapters,
