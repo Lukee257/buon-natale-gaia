@@ -1,6 +1,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { createAsciiPostPass } from "./asciiShader.js";
 import { createWorld } from "./world.js";
+import { createSnow } from "./snow.js";
 import { createAudioEngine } from "./audio.js";
 
 const CONFIG = window.CONFIG;
@@ -291,6 +292,7 @@ async function init() {
 
   const post = createAsciiPostPass(renderer);
   const world = createWorld(CONFIG);
+  const snow = createSnow($("#snow"));
   const audio = createAudioEngine(CONFIG.audio?.src);
   const inspector = createInspector(audio);
   let userMutedAudio = false;
@@ -324,10 +326,16 @@ async function init() {
     for (const s of world.stations) {
       const d = Math.abs(t - s.t);
       const ps = s.photoCard && s.photoCard.photoState;
-      let minSpeed = 0.0046;
-      let radius = 0.016;
-      let plateau = 0;
-      let power = 0.9;
+      // Reading time of the story card (~200 words/minute + a breath)
+      if (s.readSeconds === undefined) {
+        const words = String(s.text || "").trim().split(/\s+/).filter(Boolean).length;
+        s.readSeconds = 2.5 + words * 0.3;
+      }
+      // Text chapters (bus, McDonald's, Sagrada): linger as long as the text needs
+      let plateau = 0.0065;
+      let radius = 0.02;
+      let minSpeed = Math.max(0.0009, Math.min(0.0046, (2 * plateau) / (s.readSeconds * 0.5)));
+      let power = 0.85;
 
       if (ps && ps.isVideo) {
         if (ps.hasAudio) {
@@ -349,12 +357,14 @@ async function init() {
           // Silent video (e.g. drone): glide noticeably faster without lingering
           minSpeed = 0.0068;
           radius = 0.011;
+          plateau = 0;
           power = 1.1;
         }
       } else if (ps) {
-        // Static photo
-        minSpeed = 0.0056;
-        radius = 0.0115;
+        // Static photo: a little time to watch it "develop" and read the caption
+        minSpeed = Math.max(0.0034, Math.min(0.0056, (0.0056 * 3.6) / s.readSeconds));
+        radius = 0.0125;
+        plateau = 0.0015;
         power = 1.0;
       }
 
@@ -419,7 +429,7 @@ async function init() {
     world.triggerGiftUnwrap();
     $("#finale-title").textContent = CONFIG.gift.revealTitle;
     $("#finale-sub").textContent = CONFIG.gift.revealSubtitle;
-    $("#gift-cards").hidden = false;
+    $("#gift-cards").hidden = !(CONFIG.gift.items || []).length;
     $("#btn-unwrap").hidden = true;
     $("#btn-replay").hidden = false;
   }
@@ -716,6 +726,16 @@ async function init() {
     post.uniforms.uAsciiMix.value = asciiMixCurrent;
     post.uniforms.uVelocity.value = velocity;
     post.render(world.scene, world.camera, revealActive && asciiMixCurrent > 0.01);
+
+    // Snow: full at the opening, lighter among the memories, thicker again for letter and gift
+    const sp = smoothProgress;
+    const near = (c, r) => Math.max(0, 1 - Math.abs(sp - c) / r);
+    let snowAmount = 0.42;
+    snowAmount = Math.max(snowAmount, 1 - Math.min(1, Math.max(0, (sp - 0.04) / 0.05)) * 0.58);
+    snowAmount = Math.max(snowAmount, 0.42 + near(letterChapterT, 0.05) * 0.4);
+    if (sp > 0.95) snowAmount = Math.max(snowAmount, 0.82 + Math.min(1, (sp - 0.95) / 0.04) * 0.18);
+    snow.setIntensity(inspector.isOpen() ? 0 : snowAmount);
+    snow.update(dt, velocity);
 
     updateHUD(smoothProgress);
   }

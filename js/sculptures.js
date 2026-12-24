@@ -2055,238 +2055,9 @@ export function buildSunflower() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  8. Interactive Finale: Gift Box -> Heart + AirPods Pro 3 + Sweater*/
-/*     Clean luxury product display — ZERO pointless halo rings!      */
+/*  8. Interactive Finale: Gift Box -> Heart + golden burst            */
+/*     (no gift props on purpose: the real presents stay a surprise)  */
 /* ------------------------------------------------------------------ */
-
-function buildAirPodsPro3Prop() {
-  const prop = new THREE.Group();
-
-  const caseMat = createChiaroscuroMaterial({
-    color: 0xdce6f5,
-    rimColor: 0xffffff,
-    shadowColor: 0x090e18,
-    rimPower: 1.95,
-    rimStrength: 1.45,
-    keyStrength: 1.15,
-  });
-
-  const innerWellMat = createChiaroscuroMaterial({
-    color: 0x263245,
-    rimColor: 0x99b8d9,
-    shadowColor: 0x05080d,
-    rimPower: 2.0,
-    rimStrength: 0.9,
-  });
-
-  // Apple-style rounded-pebble AirPods Pro charging case lower body
-  const bodyShape = createRoundedRectShape(2.15, 1.32, 0.42);
-  const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
-    depth: 0.60,
-    bevelEnabled: true,
-    bevelSegments: 6,
-    bevelSize: 0.15,
-    bevelThickness: 0.15,
-  });
-  bodyGeo.center();
-  const body = new THREE.Mesh(bodyGeo, caseMat);
-  body.position.y = -0.58;
-  prop.add(body);
-
-  // Clean recessed dark top deck inside the open case
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.08, 0.56), innerWellMat);
-  deck.position.set(0, 0.21, 0);
-  prop.add(deck);
-
-  // Subtle emerald charging status LED on the front face
-  const led = new THREE.Mesh(
-    new THREE.SphereGeometry(0.055, 12, 12),
-    new THREE.MeshBasicMaterial({ color: 0x52ff9a })
-  );
-  led.position.set(0, -0.38, 0.47);
-  prop.add(led);
-
-  // Hinged rounded top lid opened cleanly back at 105°
-  const lidShape = createRoundedRectShape(2.15, 0.54, 0.26);
-  const lidGeo = new THREE.ExtrudeGeometry(lidShape, {
-    depth: 0.60,
-    bevelEnabled: true,
-    bevelSegments: 5,
-    bevelSize: 0.14,
-    bevelThickness: 0.14,
-  });
-  lidGeo.center();
-  const lid = new THREE.Mesh(lidGeo, caseMat);
-  lid.position.set(0, 0.52, -0.56);
-  lid.rotation.x = -1.22;
-  prop.add(lid);
-
-  // Both studio-sculpted AirPods Pro 3 rising cleanly above the open case
-  const left = buildSculptedAirPod(1, true);
-  left.position.set(-0.62, 1.48, 0.14);
-  left.rotation.set(0.1, 0.34, -0.14);
-  left.scale.setScalar(1.08);
-
-  const right = buildSculptedAirPod(-1, true);
-  right.position.set(0.62, 1.48, 0.14);
-  right.rotation.set(0.1, -0.34, 0.14);
-  right.scale.setScalar(1.08);
-
-  prop.add(left, right);
-  return prop;
-}
-
-/**
- * Sculpted NAMED COLLECTIVE® "Midnight Studded Off-The-Shoulder Sweater" (Black)
- * on a sleek chrome hanger: wide Bardot off-the-shoulder fold collar, metallic silver studs,
- * relaxed sleeves & ribbed hem!
- */
-function buildCoutureClothesProp() {
-  const prop = new THREE.Group();
-
-  const chromeMat = createChiaroscuroMaterial({
-    color: 0xcfd8e6,
-    rimColor: 0xffffff,
-    shadowColor: 0x161b24,
-    rimPower: 1.65,
-    rimStrength: 1.55,
-  });
-
-  const studMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
-  // Sleek chrome hanger hook & wide shoulder bar
-  const hookCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 1.48, 0),
-    new THREE.Vector3(0, 1.9, 0),
-    new THREE.Vector3(0.24, 2.1, 0),
-    new THREE.Vector3(0.4, 1.86, 0),
-  ]);
-  prop.add(new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 22, 0.045, 10, false), chromeMat));
-
-  const shoulderCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.38, 0.92, 0),
-    new THREE.Vector3(-0.66, 1.28, 0.02),
-    new THREE.Vector3(0, 1.5, 0),
-    new THREE.Vector3(0.66, 1.28, 0.02),
-    new THREE.Vector3(1.38, 0.92, 0),
-  ]);
-  prop.add(new THREE.Mesh(new THREE.TubeGeometry(shoulderCurve, 28, 0.052, 10, false), chromeMat));
-
-  // Black knit fabric: deep charcoal body + silvery rim light so it still reads on the black void
-  const fabricMat = createChiaroscuroMaterial({
-    color: 0x34363e,
-    rimColor: 0xdfe6f2,
-    shadowColor: 0x07080b,
-    rimPower: 1.85,
-    rimStrength: 1.45,
-    keyStrength: 1.12,
-    doubleSided: true,
-    waveAmp: 0.055,
-    waveFreq: 1.8,
-  });
-
-  const ribTrimMat = createChiaroscuroMaterial({
-    color: 0x26272d,
-    rimColor: 0xc9d1de,
-    shadowColor: 0x050608,
-    rimPower: 1.75,
-    rimStrength: 1.35,
-  });
-
-  // Relaxed off-the-shoulder sweater torso with wide Bardot scoop neckline!
-  const torsoShape = new THREE.Shape();
-  torsoShape.moveTo(-0.98, -1.28);                      // bottom-left hem
-  torsoShape.lineTo(0.98, -1.28);                       // bottom-right hem
-  torsoShape.quadraticCurveTo(0.92, -0.35, 1.06, 0.58); // relaxed right waist -> underarm
-  torsoShape.lineTo(1.34, 0.84);                        // wide off-the-shoulder right edge
-  // Wide signature off-the-shoulder Bardot curve across chest
-  torsoShape.quadraticCurveTo(0.0, 0.56, -1.34, 0.84);
-  torsoShape.lineTo(-1.06, 0.58);                       // left underarm
-  torsoShape.quadraticCurveTo(-0.92, -0.35, -0.98, -1.28);
-
-  const torsoGeo = new THREE.ExtrudeGeometry(torsoShape, {
-    depth: 0.44,
-    bevelEnabled: true,
-    bevelSegments: 5,
-    bevelSize: 0.12,
-    bevelThickness: 0.14,
-  });
-  torsoGeo.translate(0, 0, -0.22);
-  prop.add(new THREE.Mesh(torsoGeo, fabricMat));
-
-  // Sculpted folded Bardot off-the-shoulder collar band draped cleanly across the top!
-  const bardotPts = [
-    new THREE.Vector3(-1.42, 0.82, 0.18),
-    new THREE.Vector3(-0.75, 0.72, 0.34),
-    new THREE.Vector3(0.0, 0.65, 0.38),
-    new THREE.Vector3(0.75, 0.72, 0.34),
-    new THREE.Vector3(1.42, 0.82, 0.18),
-  ];
-  const bardotCurve = new THREE.CatmullRomCurve3(bardotPts);
-  prop.add(new THREE.Mesh(new THREE.TubeGeometry(bardotCurve, 32, 0.16, 12, false), ribTrimMat));
-
-  // Ribbed bottom waistband hem
-  const hem = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.22, 0.62), ribTrimMat);
-  hem.position.set(0, -1.26, 0);
-  prop.add(hem);
-
-  // Two relaxed slouchy long sleeves with wide ribbed cuffs
-  [-1, 1].forEach((side) => {
-    const sleeveCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 1.24, 0.78, 0.0),
-      new THREE.Vector3(side * 1.56, 0.18, 0.04),
-      new THREE.Vector3(side * 1.72, -0.52, 0.08),
-      new THREE.Vector3(side * 1.74, -1.16, 0.06),
-    ]);
-    const sleeveGeo = new THREE.TubeGeometry(sleeveCurve, 24, 0.29, 14, false);
-    const sPos = sleeveGeo.attributes.position;
-    for (let i = 0; i < sPos.count; i++) {
-      const y = sPos.getY(i);
-      const t = THREE.MathUtils.clamp((0.78 - y) / 1.94, 0, 1);
-      sPos.setZ(i, sPos.getZ(i) * (0.86 - t * 0.14));
-    }
-    sleeveGeo.computeVertexNormals();
-    prop.add(new THREE.Mesh(sleeveGeo, fabricMat));
-
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.06, 10, 20), ribTrimMat);
-    cuff.position.set(side * 1.74, -1.18, 0.06);
-    cuff.rotation.x = Math.PI / 2;
-    prop.add(cuff);
-  });
-
-  // Signature NAMED COLLECTIVE metallic silver studs along the Bardot fold, chest & cuffs!
-  const studGeo = new THREE.OctahedronGeometry(0.052, 0);
-  // 1) Row of gleaming silver studs across the off-the-shoulder fold
-  for (let i = 0; i <= 10; i++) {
-    const p = bardotCurve.getPoint(i / 10);
-    const stud = new THREE.Mesh(studGeo, studMat);
-    stud.position.set(p.x, p.y + 0.02, p.z + 0.17);
-    prop.add(stud);
-  }
-  // 2) Gothic-chic studded cross / star motif on upper chest
-  const motifCoords = [
-    [0, 0.22], [0, 0.04], [0, -0.14], [0, -0.32], [0, -0.5],
-    [-0.18, 0.04], [-0.34, 0.04], [0.18, 0.04], [0.34, 0.04],
-    [-0.58, 0.34], [0.58, 0.34], [-0.46, -0.78], [0.46, -0.78],
-  ];
-  motifCoords.forEach(([sx, sy]) => {
-    const stud = new THREE.Mesh(studGeo, studMat);
-    stud.position.set(sx, sy, 0.37);
-    stud.scale.setScalar(0.92);
-    prop.add(stud);
-  });
-  // 3) Cuff studs on both wrists
-  [-1, 1].forEach((side) => {
-    for (let k = -1; k <= 1; k++) {
-      const stud = new THREE.Mesh(studGeo, studMat);
-      stud.position.set(side * 1.74 + k * 0.14, -1.12, 0.33);
-      stud.scale.setScalar(0.8);
-      prop.add(stud);
-    }
-  });
-
-  return { prop, silkMat: fabricMat };
-}
 
 export function buildGiftFinale(particleTex) {
   const group = new THREE.Group();
@@ -2363,23 +2134,8 @@ export function buildGiftFinale(particleTex) {
   boxGroup.add(lidGroup);
   group.add(boxGroup);
 
-  // --- Revealed Luxury 3D Gift Props (Cleanly framed left & right of the Heart!) ---
-  const propsGroup = new THREE.Group();
-  propsGroup.position.set(0, 0.5, 3.0);
-  propsGroup.scale.setScalar(0.001);
-  propsGroup.visible = false;
-
-  const airpodsProp = buildAirPodsPro3Prop();
-  airpodsProp.position.set(-4.35, 2.25, 0.25);
-
-  const { prop: clothesProp, silkMat } = buildCoutureClothesProp();
-  clothesProp.position.set(4.35, 2.3, 0.25);
-
-  propsGroup.add(airpodsProp, clothesProp);
-  group.add(propsGroup);
-
-  // --- Brief Celebration Sparkle Burst on Unwrap ---
-  const burstCount = 140;
+  // --- Celebration Sparkle Burst on Unwrap (the box opens into golden light) ---
+  const burstCount = 220;
   const burstPos = new Float32Array(burstCount * 3);
   const burstVel = [];
   for (let i = 0; i < burstCount; i++) {
@@ -2387,9 +2143,9 @@ export function buildGiftFinale(particleTex) {
     burstPos[i * 3 + 1] = 0.8;
     burstPos[i * 3 + 2] = 3.0;
     const theta = Math.random() * Math.PI * 2;
-    const speed = 0.04 + Math.random() * 0.14;
+    const speed = 0.03 + Math.random() * 0.13;
     burstVel.push(
-      new THREE.Vector3(Math.cos(theta) * speed, 0.06 + Math.random() * 0.16, Math.sin(theta) * speed)
+      new THREE.Vector3(Math.cos(theta) * speed, 0.05 + Math.random() * 0.17, Math.sin(theta) * speed * 0.7)
     );
   }
   const burstGeo = new THREE.BufferGeometry();
@@ -2409,12 +2165,12 @@ export function buildGiftFinale(particleTex) {
 
   let unwrapped = false;
   let unwrapT = 0;
+  let burstT = 0;
 
   function triggerUnwrap() {
     if (unwrapped) return;
     unwrapped = true;
-    propsGroup.visible = true;
-    burstMat.opacity = 0.9;
+    burstMat.opacity = 0.95;
   }
 
   function updateFinale(time, dt) {
@@ -2424,8 +2180,6 @@ export function buildGiftFinale(particleTex) {
     const hs = 1 + (b1 + b2) * 0.08;
     heartMesh.scale.setScalar(hs);
     heartMesh.rotation.y = Math.sin(time * 0.45) * 0.32;
-
-    silkMat.uniforms.uTime.value = time;
 
     if (!unwrapped) {
       boxGroup.rotation.y = time * 0.32;
@@ -2441,12 +2195,9 @@ export function buildGiftFinale(particleTex) {
       boxGroup.scale.setScalar(Math.max(0.001, 1 - ease * 0.99));
       boxGroup.visible = ease < 0.96;
 
-      propsGroup.scale.setScalar(Math.max(0.001, ease * 1.02));
-      // Gentle showcase sway (±26°) so AirPods case & clothes hanger stay front-facing and crystal clear!
-      airpodsProp.rotation.y = 0.22 + Math.sin(time * 0.65) * 0.34;
-      airpodsProp.position.y = 2.25 + Math.sin(time * 1.4) * 0.14;
-      clothesProp.rotation.y = -0.22 + Math.sin(time * 0.6 + 1.0) * 0.32;
-      clothesProp.position.y = 2.3 + Math.cos(time * 1.4) * 0.14;
+      // With the box gone, the heart comes forward a little and grows: it is what's left on stage
+      heartGroup.position.z = -3.2 + ease * 1.4;
+      heartGroup.scale.setScalar(1 + ease * 0.16);
 
       const arr = burstGeo.attributes.position.array;
       for (let i = 0; i < burstCount; i++) {
@@ -2456,7 +2207,8 @@ export function buildGiftFinale(particleTex) {
         burstVel[i].y -= 0.0018;
       }
       burstGeo.attributes.position.needsUpdate = true;
-      burstMat.opacity = Math.max(0, 0.9 * (1 - unwrapT));
+      burstT = Math.min(1, burstT + dt * 0.4);
+      burstMat.opacity = 0.95 * Math.pow(1 - burstT, 1.5);
     }
   }
 

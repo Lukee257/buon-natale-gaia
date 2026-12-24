@@ -242,25 +242,10 @@ Luca`,
     lockedSubtitle: "Clicca sul pacco 3D per scartare il tuo regalo di Natale.",
     revealTitle: "Buon Natale, Gaia.",
     revealSubtitle:
-      "Sul pullman le AirPods mi servivano per nascondere l'imbarazzo. Oggi voglio regalartele io — insieme a un pacco firmato Named Collective scelto tutto per te.",
-    items: [
-      {
-        tag: "REGALO 01",
-        name: "AirPods Pro 3",
-        note: "Così la prossima volta ascoltiamo la musica insieme.",
-      },
-      {
-        tag: "REGALO 02 · NAMED COLLECTIVE®",
-        name: "Il tuo pacco Named Collective",
-        note: "Scelti uno per uno pensando a te:",
-        details: [
-          "Midnight Studded Off The Shoulder Sweater · Black",
-          "Trinket Motif Fitted Cami Top · White",
-          "Trinket Motif Thong · White",
-          "Lovebite Sheer Mesh Scrunch Thong · Black",
-        ],
-      },
-    ],
+      "Il viaggio finisce qui, ma la sorpresa no. Adesso puoi aprire i tuoi regali: quelli veri.",
+    // Lasciato vuoto apposta: niente spoiler. Se vuoi mostrare delle card dopo
+    // aver scartato, aggiungi qui { tag, name, note, details: [] }.
+    items: [],
   },
 
   visuals: {

@@ -1,7 +1,9 @@
+import { createChristmasMusic } from "./music.js";
+
 /**
  * Hybrid Spatial Audio & Dreamy Memory Engine:
  * - Streams CONFIG.audio.src (e.g. "audio/song.mp3") if present, otherwise
- *   synthesizes an ethereal Aurora Borealis ambient soundscape in pure WebAudio.
+ *   plays a synthesized Christmas music box (see music.js).
  * - Routes 3D memory videos through a real-time WebAudio spatial memory chain:
  *     * Far away: muffled low-pass + warm stereo reverb + directional panning
  *       ("ricordi confusi da lontano")
@@ -59,7 +61,6 @@ export function createAudioEngine(mp3Url) {
   let analyserBuf = null;
   let dreamReverb = null;
 
-  let synthStarted = false;
   let smoothedRms = 0;
   let inspectorDucked = false;
   let disableTimer = null;
@@ -133,61 +134,11 @@ export function createAudioEngine(mp3Url) {
     return ctx;
   }
 
+  // No mp3: a synthesized Christmas music box ("Astro del ciel" + lullaby interlude)
+  let christmasMusic = null;
   function startSynth() {
-    if (synthStarted) return;
-    synthStarted = true;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(680, ctx.currentTime);
-    filter.Q.setValueAtTime(1.2, ctx.currentTime);
-    filter.connect(musicMasterGain);
-
-    // Slow LFO gently breathing the filter like aurora waves
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    lfo.frequency.value = 0.09;
-    lfoGain.gain.value = 260;
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
-    lfo.start();
-
-    // Dreamy Maj9 lush chord pad (C3, G3, B3, D4, E4)
-    const freqs = [130.81, 196.0, 246.94, 293.66, 329.63];
-    freqs.forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = i % 2 === 0 ? "sine" : "triangle";
-      osc.frequency.value = f;
-      osc.detune.value = (i - 2) * 5.5;
-      gain.gain.value = i === 0 ? 0.14 : 0.065;
-      osc.connect(gain);
-      gain.connect(filter);
-      osc.start();
-    });
-
-    // Delicate crystalline star chimes on a pentatonic scale
-    const chimeScale = [523.25, 587.33, 659.25, 783.99, 987.77, 1046.5, 1174.66];
-    function playChime() {
-      if (!active || !ctx) return;
-      const now = ctx.currentTime + 0.02;
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = chimeScale[(Math.random() * chimeScale.length) | 0];
-      env.gain.setValueAtTime(0.0001, now);
-      env.gain.exponentialRampToValueAtTime(0.05, now + 0.08);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
-      osc.connect(env);
-      env.connect(musicMasterGain);
-      osc.start(now);
-      osc.stop(now + 3.5);
-    }
-
-    setInterval(() => {
-      if (Math.random() < 0.72) playChime();
-    }, 1900);
-    setTimeout(playChime, 400);
+    if (!christmasMusic) christmasMusic = createChristmasMusic(ctx, musicMasterGain);
+    christmasMusic.start();
   }
 
   /**
@@ -327,7 +278,7 @@ export function createAudioEngine(mp3Url) {
     } else {
       startSynth();
       musicMasterGain.gain.cancelScheduledValues(now);
-      musicMasterGain.gain.setTargetAtTime(0.42, now, 0.7);
+      musicMasterGain.gain.setTargetAtTime(0.6, now, 0.7); // music box ~ -25 dB RMS, peaks ~ -10 dB
     }
 
     masterOut.gain.cancelScheduledValues(now);
@@ -349,6 +300,7 @@ export function createAudioEngine(mp3Url) {
     disableTimer = setTimeout(() => {
       if (active) return;
       if (mp3El) mp3El.pause();
+      if (christmasMusic) christmasMusic.stop();
       for (const videoEl of videoChains.keys()) videoEl.muted = true;
     }, 450);
   }
