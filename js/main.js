@@ -354,11 +354,11 @@ async function init() {
           radius = 0.0106;
           power = 0.82;
         } else {
-          // Silent video (e.g. drone): glide noticeably faster without lingering
-          minSpeed = 0.0068;
-          radius = 0.011;
-          plateau = 0;
-          power = 1.1;
+          // Silent video (drone shots): linger a bit longer than a photo (~5.5 s on the card)
+          minSpeed = 0.0024;
+          radius = 0.0125;
+          plateau = 0.003;
+          power = 1.0;
         }
       } else if (ps) {
         // Static photo: a little time to watch it "develop" and read the caption
