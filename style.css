@@ -434,10 +434,12 @@ html, body {
 
 .letter-glass {
   pointer-events: auto;
-  max-width: 520px;
+  max-width: 560px;
   width: 100%;
-  max-height: 74vh;
+  max-height: calc(100vh - 150px);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 208, 138, 0.35) transparent;
   text-align: left;
   padding: clamp(22px, 3.6vw, 36px);
   background: rgba(6, 8, 14, 0.56);
@@ -448,7 +450,7 @@ html, body {
 }
 
 .letter-heading {
-  margin: 4px 0 20px;
+  margin: 4px 0 16px;
   font-family: var(--serif);
   font-weight: 400;
   font-style: italic;
@@ -458,10 +460,25 @@ html, body {
 
 .letter-body {
   font-family: var(--serif);
-  font-size: clamp(18px, 2.2vw, 21px);
-  line-height: 1.72;
+  font-size: clamp(17px, 1.4vw, 19.5px);
+  line-height: 1.58;
   color: rgba(242, 244, 248, 0.92);
-  white-space: pre-wrap;
+}
+
+.letter-body p {
+  margin: 0 0 0.85em;
+  white-space: pre-line;
+}
+
+.letter-body p:last-child {
+  margin: 1.3em 0 0;
+  font-style: italic;
+}
+
+/* Soft fade at the bottom while there is more letter to read */
+.letter-glass.has-more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 70px), transparent);
 }
 
 .letter-footer {

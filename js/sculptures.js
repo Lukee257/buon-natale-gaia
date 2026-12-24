@@ -1853,7 +1853,7 @@ export function buildSunflower() {
   headPivot.position.set(0, 1.55, 0.1);
   group.add(headPivot);
   const head = new THREE.Group();
-  head.scale.setScalar(1.22);
+  head.scale.setScalar(1.0);
   headPivot.add(head);
 
   const diskR = 0.78;
@@ -2137,7 +2137,7 @@ function buildAirPodsPro3Prop() {
 }
 
 /**
- * Sculpted NAMED COLLECTIVE® "Faithful Studded Off-The-Shoulder Sweater" (Grey Marl)
+ * Sculpted NAMED COLLECTIVE® "Midnight Studded Off-The-Shoulder Sweater" (Black)
  * on a sleek chrome hanger: wide Bardot off-the-shoulder fold collar, metallic silver studs,
  * relaxed sleeves & ribbed hem!
  */
@@ -2172,11 +2172,11 @@ function buildCoutureClothesProp() {
   ]);
   prop.add(new THREE.Mesh(new THREE.TubeGeometry(shoulderCurve, 28, 0.052, 10, false), chromeMat));
 
-  // Signature Grey Marl knit fabric
+  // Black knit fabric: deep charcoal body + silvery rim light so it still reads on the black void
   const fabricMat = createChiaroscuroMaterial({
-    color: 0x9aa4b2,
-    rimColor: 0xf4f8ff,
-    shadowColor: 0x161b24,
+    color: 0x34363e,
+    rimColor: 0xdfe6f2,
+    shadowColor: 0x07080b,
     rimPower: 1.85,
     rimStrength: 1.45,
     keyStrength: 1.12,
@@ -2186,9 +2186,9 @@ function buildCoutureClothesProp() {
   });
 
   const ribTrimMat = createChiaroscuroMaterial({
-    color: 0x7c8696,
-    rimColor: 0xe2ecfa,
-    shadowColor: 0x10141c,
+    color: 0x26272d,
+    rimColor: 0xc9d1de,
+    shadowColor: 0x050608,
     rimPower: 1.75,
     rimStrength: 1.35,
   });

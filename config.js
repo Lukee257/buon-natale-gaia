@@ -221,11 +221,15 @@ window.CONFIG = {
     heading: "Per te, Gaia",
     body: `Cara Gaia,
 
-dal pullman in cui mi vergognavo perfino a togliere le cuffie fino a salire insieme sulla Sagrada Família, passando per picnic sul prato e tramonti sul mare: quest'anno con te è stato il regalo più bello.
+tutto è iniziato con una domanda: «È libero?». Me l'hai chiesta non so quante volte, sedendoti accanto a me sul pullman, e io ogni volta facevo finta di ascoltare la musica nelle AirPods, mentre ci scambiavamo sguardi e io non trovavo il coraggio di dirti niente. Spoiler: quel posto era libero. E per te lo sarà sempre.
 
-Qui ci metto la lettera vera — tutto quello che penso di te, i momenti che porto sempre con me e quanto sono felice che quel posto accanto a me fosse libero.
+Poi sono arrivati i pomeriggi in macchina, sotto il sole, perché non sapevamo mai dove stare. Si moriva di caldo, i finestrini erano abbassati e i batuffoli dei pioppi ci volavano dentro: sembrava nevicasse, con trenta gradi. Eppure non avrei voluto essere da nessun'altra parte.
 
-(Scrivi qui il tuo messaggio completo. Puoi modificarlo come vuoi.)
+Lo so che a volte non sembra (sono sempre io, quello impacciato del pullman), ma mi piace ogni singolo secondo che passiamo insieme. Anche quelli in cui mi fai rimpaccitrullire. Soprattutto quelli, forse.
+
+Per l'anno prossimo ho un piano semplice: tante altre avventure, tanti altri momenti nostri e, se possibile, tante, tantissime vacanze. Di secondi con te ne voglio ancora un'infinità.
+
+E il girasole qui accanto? Sei tu. Me l'hai detto tu: tu sei il girasole, io il tuo sole, e tu mi guardi sempre. Allora ti confesso un segreto: anche il sole non fa che guardare il suo girasole.
 
 Buon Natale, amore mio.
 Ti amo,
@@ -250,7 +254,7 @@ Luca`,
         name: "Il tuo pacco Named Collective",
         note: "Scelti uno per uno pensando a te:",
         details: [
-          "Faithful Studded Off The Shoulder Sweater · Grey Marl",
+          "Midnight Studded Off The Shoulder Sweater · Black",
           "Trinket Motif Fitted Cami Top · White",
           "Trinket Motif Thong · White",
           "Lovebite Sheer Mesh Scrunch Thong · Black",

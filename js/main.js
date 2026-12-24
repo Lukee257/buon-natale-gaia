@@ -235,7 +235,23 @@ async function init() {
   $("#hero-sub").textContent = CONFIG.hero.subtitle;
 
   $("#letter-heading").textContent = CONFIG.letter.heading;
-  $("#letter-body").textContent = CONFIG.letter.body;
+  // Letter: one <p> per paragraph (blank line = new paragraph, single newlines kept)
+  const letterBody = $("#letter-body");
+  String(CONFIG.letter.body || "")
+    .split(/\n\s*\n/)
+    .forEach((para) => {
+      const p = document.createElement("p");
+      p.textContent = para.trim();
+      letterBody.append(p);
+    });
+  const letterGlass = document.querySelector(".letter-glass");
+  const syncLetterFade = () => {
+    const more = letterGlass.scrollHeight - letterGlass.clientHeight - letterGlass.scrollTop > 8;
+    letterGlass.classList.toggle("has-more", more);
+  };
+  letterGlass.addEventListener("scroll", syncLetterFade, { passive: true });
+  window.addEventListener("resize", syncLetterFade);
+  requestAnimationFrame(syncLetterFade);
 
   // Populate Finale Gift overlay (starts wrapped!)
   $("#gift-eyebrow").textContent = CONFIG.gift.eyebrow;
